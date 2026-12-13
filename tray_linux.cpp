@@ -1,5 +1,9 @@
 #include <gtk/gtk.h>
+#ifdef TRAY_APPINDICATOR_AYATANA
+#include <libayatana-appindicator/app-indicator.h>
+#else
 #include <libappindicator/app-indicator.h>
+#endif
 #include "tray.hpp"
 
 #define TRAY_APPINDICATOR_ID "tray-id"
