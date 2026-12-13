@@ -5,7 +5,7 @@ using namespace Tray;
 static NSApplication* app;
 static NSStatusBar* statusBar;
 static NSStatusItem* statusItem;
-bool wantsExit = false;
+static bool wantsExit = false;
 
 @interface AppDelegate: NSObject <NSApplicationDelegate>
     - (IBAction)menuCallback:(id)sender;
@@ -79,10 +79,18 @@ void TrayMaker::Update()
     NSString* pngPath = [NSString stringWithCString:trayIcon->iconFilePng.substr(0, trayIcon->iconFilePng.length()-4).c_str() encoding:[NSString defaultCStringEncoding]];
     NSString* bundlePathIcon = [[NSBundle mainBundle] pathForResource:pngPath ofType:@"png"];
     NSImage* image = [[NSImage alloc] initWithContentsOfFile:bundlePathIcon];
-    NSSize size = NSMakeSize(16, 16);
     [image setSize:NSMakeSize(16, 16)];
     statusItem.button.image = image;
-    [statusItem setMenu:_tray_menu(trayIcon->menu)];
+
+    NSMenu* menu = _tray_menu(trayIcon->menu);
+    [statusItem setMenu:menu];
+
+#if !__has_feature(objc_arc)
+    // setMenu:/image retain their arguments, and setMenu: releases the previous
+    // menu. Balance the +1 from our alloc so repeated Updates do not leak.
+    [image release];
+    [menu release];
+#endif
 }
 
 void TrayMaker::Exit()

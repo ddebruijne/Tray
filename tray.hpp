@@ -39,7 +39,7 @@ namespace Tray
 		void Exit();
 	};
 
-	static TrayMaker trayMaker;
+	inline TrayMaker trayMaker;
 }
 
 

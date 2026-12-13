@@ -1,5 +1,6 @@
 #include <windows.h>
 #include <shellapi.h>
+#include <cstring>
 #include "tray.hpp"
 
 using namespace Tray;
@@ -130,10 +131,17 @@ bool TrayMaker::Loop(bool blocking)
 {
 	MSG msg;
 	if (blocking)
-		GetMessage(&msg, hwnd, 0, 0);
+	{
+		if (GetMessage(&msg, hwnd, 0, 0) <= 0)
+			return false;
+	}
 	else
-		PeekMessage(&msg, hwnd, 0, 0, PM_REMOVE);
-	
+	{
+		// PeekMessage leaves msg uninitialized when the queue is empty.
+		if (!PeekMessage(&msg, hwnd, 0, 0, PM_REMOVE))
+			return true;
+	}
+
 	if (msg.message == WM_QUIT)
 		return false;
 	
@@ -149,7 +157,7 @@ void TrayMaker::Update()
 	hmenu = _tray_menu(trayIcon->menu);
 	SendMessage(hwnd, WM_INITMENUPOPUP, (WPARAM)hmenu, 0);
 
-	HICON icon;
+	HICON icon = NULL;
 	ExtractIconEx(trayIcon->iconFileIco.c_str(), 0, NULL, &icon, 1);
 	if (nid.hIcon) 
 		DestroyIcon(nid.hIcon);
@@ -157,7 +165,8 @@ void TrayMaker::Update()
 
 	if(trayIcon->tooltip.length() > 0) 
 	{
-		strncpy(nid.szTip, trayIcon->tooltip.c_str(), sizeof(nid.szTip));
+		strncpy(nid.szTip, trayIcon->tooltip.c_str(), sizeof(nid.szTip) - 1);
+		nid.szTip[sizeof(nid.szTip) - 1] = '\0';
 		nid.uFlags |= NIF_TIP;
 	}
 

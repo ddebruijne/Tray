@@ -6,6 +6,7 @@
 
 static AppIndicator *indicator = NULL;
 static bool loop_result = true;
+static GtkWidget *currentMenu = NULL;
 
 using namespace Tray;
 
@@ -79,9 +80,14 @@ bool TrayMaker::Loop(bool blocking)
 void TrayMaker::Update()
 {
 	app_indicator_set_icon(indicator, trayIcon->iconFilePng.c_str());
-	// GTK is all about reference counting, so previous menu should be destroyed
-	// here
-	app_indicator_set_menu(indicator, GTK_MENU(_tray_menu(trayIcon->menu)));
+	// GTK is all about reference counting. app_indicator_set_menu() does not
+	// release the menu it replaces, so destroy the previous one ourselves.
+	GtkWidget *menu = GTK_WIDGET(_tray_menu(trayIcon->menu));
+	app_indicator_set_menu(indicator, GTK_MENU(menu));
+
+	if (currentMenu != NULL)
+		gtk_widget_destroy(currentMenu);
+	currentMenu = menu;
 }
 
 void TrayMaker::Exit()
